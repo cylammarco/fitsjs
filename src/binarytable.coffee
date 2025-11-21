@@ -44,6 +44,7 @@ class BinaryTable extends Tabular
     J: (view, offset) ->
       val = view.getInt32(offset)
       offset += 4
+      return [val, offset]
     K: (view, offset) ->
       val = view.getBigInt64(offset)
       offset += 8
@@ -99,8 +100,9 @@ class BinaryTable extends Tabular
     # Read from the buffer
     heapSlice = @heap.slice(heapOffset, heapOffset + length)
     
-    arr = new @typedArray[descriptor](heapSlice)
-    
+    buffer = heapSlice.buffer.slice(heapSlice.byteOffset, heapSlice.byteOffset + heapSlice.byteLength)
+    arr = new @typedArray[descriptor](buffer)
+
     # TODO: Make conditional on array type (e.g. byte arrays do not need endian swap)
     # Swap endian
     i = arr.length

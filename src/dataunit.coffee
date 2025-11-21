@@ -18,7 +18,16 @@ class DataUnit extends Base
     B: (value) -> return value
     I: (value) -> return (value << 8) | (value >> 8)
     J: (value) -> return ((value & 0xFF) << 24) | ((value & 0xFF00) << 8) | ((value >> 8) & 0xFF00) | ((value >> 24) & 0xFF)
-    K: (value) -> return ((value & '0x00000000000000FFn') << '56n') | ((value & '0x000000000000FF00n') << '40n') | ((value & '0x0000000000FF0000n' ) << '24n' ) | ((value & '0x00000000FF000000n' ) << '8n' ) | ((value & '0x000000FF00000000n' ) >> '8n' ) | ((value & '0x0000FF0000000000n' ) >> '24n' ) | ((value & '0x00FF000000000000n' ) >> '40n' ) | ((value & '0xFF00000000000000n' ) >> '56n' )
+    K: (value) ->
+      return value unless typeof value is 'bigint'
+      ((value & `0x00000000000000FFn`) << `56n`) |
+      ((value & `0x000000000000FF00n`) << `40n`) |
+      ((value & `0x0000000000FF0000n`) << `24n`) |
+      ((value & `0x00000000FF000000n`) << `8n`)  |
+      ((value & `0x000000FF00000000n`) >> `8n`)  |
+      ((value & `0x0000FF0000000000n`) >> `24n`) |
+      ((value & `0x00FF000000000000n`) >> `40n`) |
+      ((value & `0xFF00000000000000n`) >> `56n`)
 
   @swapEndian[8] = @swapEndian['B']
   @swapEndian[16] = @swapEndian['I']
@@ -32,8 +41,8 @@ class DataUnit extends Base
   # The blob has not yet placed the file in memory.
   constructor: (header, data) ->
     if data instanceof ArrayBuffer
- @buffer = data
+      @buffer = data
     else
- @blob = data
+      @blob = data
 
 @astro.FITS.DataUnit = DataUnit
