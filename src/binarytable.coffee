@@ -1,3 +1,4 @@
+Int64 = require './int64'
 
 class BinaryTable extends Tabular
   
@@ -46,8 +47,12 @@ class BinaryTable extends Tabular
       offset += 4
       return [val, offset]
     K: (view, offset) ->
-      val = view.getBigInt64(offset)
+      # Use Int64 helper (FITS uses big-endian)
+      raw = Int64.readInt64FromView(view, offset, false)
       offset += 8
+      # Convert to Number if safe; otherwise return BigInt or string representation
+      num = Int64.toNumberIfSafe(raw)
+      val = if num isnt null then num else Int64.toString(raw)
       return [val, offset]
     A: (view, offset) ->
       val = view.getUint8(offset)
@@ -254,5 +259,5 @@ class BinaryTable extends Tabular
     
     return rows
     
-    
+
 @astro.FITS.BinaryTable = BinaryTable
