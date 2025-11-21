@@ -6,6 +6,7 @@ class Table extends Tabular
   dataAccessors:
     A: (value) -> return value.trim()
     I: (value) -> return parseInt(value)
+    K: (value) -> return parseInt(value)
     F: (value) -> return parseFloat(value)
     E: (value) -> return parseFloat(value)
     D: (value) -> return parseFloat(value)
