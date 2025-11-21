@@ -8,6 +8,7 @@ class BinaryTable extends Tabular
     J: Uint32Array
     E: Float32Array
     D: Float64Array
+    K: BigInt64Array
     1: Uint8Array
     2: Uint16Array
     4: Uint32Array
@@ -43,16 +44,9 @@ class BinaryTable extends Tabular
     J: (view, offset) ->
       val = view.getInt32(offset)
       offset += 4
-      return [val, offset]
     K: (view, offset) ->
-      highByte = Math.abs view.getInt32(offset)
-      offset += 4
-      lowByte = Math.abs view.getInt32(offset)
-      offset += 4
-      mod = highByte % 10
-      factor = if mod then -1 else 1
-      highByte -= mod
-      val = factor * ((highByte << 32) | lowByte)
+      val = view.getBigInt64(offset)
+      offset += 8
       return [val, offset]
     A: (view, offset) ->
       val = view.getUint8(offset)
