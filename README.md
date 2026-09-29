@@ -4,13 +4,17 @@ Modern, browser-first JavaScript reader for Flexible Image Transport System (FIT
 
 FITS.js reads a local `File` or `Blob` lazily, indexes every header-data unit (HDU), and exposes images and tables through native ESM. The included inspector accepts a dropped FITS file, lists its HDUs, renders standard images, and previews tables.
 
+## Application
+
+[FITS Viewer](https://github.com/cylammarco/fitsjs-viewer) is the companion browser application built on this package. It imports `FitsFile` from `fitsjs` for its image and table workflows, while providing interactive display, plotting, and aperture-photometry tools.
+
 ## Install
 
 ```sh
 npm install fitsjs
 ```
 
-The package is native ESM and has no runtime dependencies. It supports Node 18+ and targets current Chrome, Safari, Firefox, and Opera; Chromium smoke coverage is included in this rewrite, with the remaining browser release matrix tracked in [REWRITE_PLAN.md](REWRITE_PLAN.md).
+The package is native ESM and has no runtime dependencies. It supports Node 18+ and targets current Chrome, Safari, Firefox, and Opera; Chromium smoke coverage is included in this rewrite.
 
 ## Browser Inspector
 
