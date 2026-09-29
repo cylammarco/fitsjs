@@ -1,178 +1,151 @@
-# fitsjs
+# FITS.js
 
-[![DOI](https://zenodo.org/badge/2289/astrojs/fitsjs.svg)](http://dx.doi.org/10.5281/zenodo.16707)
+Modern, browser-first JavaScript reader for Flexible Image Transport System (FITS) files.
 
-A standalone JavaScript library for reading the astronomical file format – FITS.  This library is built for modern browsers supporting the DataView API.  These include at least Chrome 9, Firefox 15, and Safari 6.
+FITS.js reads a local `File` or `Blob` lazily, indexes every header-data unit (HDU), and exposes images and tables through native ESM. The included inspector accepts a dropped FITS file, lists its HDUs, renders standard images, and previews tables.
 
-To use the library copy `lib/fits.js` to your project and include it with a script tag.  The FITS object is exposed under the `astro` namespace.
+## Install
 
-```html
-<script src="fits.js" type="text/javascript" charset="utf-8"></script>
-    
-<script type="text/javascript">
-  var FITS = astro.FITS;
-</script>
+```sh
+npm install fitsjs
 ```
 
-This library may be used to read various forms of the FITS format.  This implementation is under active development.  Currently it supports:
+The package is native ESM and has no runtime dependencies. It supports Node 18+ and targets current Chrome, Safari, Firefox, and Opera; Chromium smoke coverage is included in this rewrite, with the remaining browser release matrix tracked in [REWRITE_PLAN.md](REWRITE_PLAN.md).
 
-* Reading multiple header data units
-* Reading images
-* Reading data cubes
-* Reading binary tables
-* Reading ASCII Tables
-* Reading Rice compressed images
+## Browser Inspector
 
-Please let me know if you incorporate this library in your project, and please share your application with the rest of the astronomy community.
+Run the local inspector:
 
-## API
+```sh
+npm run demo
+```
 
-### FITS.File
+Open `http://localhost:4173/`, then choose or drop a FITS file. The inspector reads only headers while indexing a `File`, then loads image frames and table rows on demand.
 
-    fits.getHDU()
-Returns the first HDU containing a data unit.  An optional argument may be passed to retrieve 
-a specific HDU.
+## Quick Start
 
-    fits.getHeader()
-Returns the header associated with the first HDU containing a data unit.  An optional argument
-may be passed to point to a specific HDU.
+```js
+import { FitsFile } from "fitsjs";
 
-    fits.getDataUnit()
-Returns the data object associated with the first HDU containing a data unit.  This method does not read from the array buffer.
-An optional argument may be passed to point to a specific HDU.
+const fits = await FitsFile.fromFile(fileInput.files[0]);
 
-### FITS.Header
-
-    hdr.get(key)
-Returns the value of the key.
-
-    hdr.contains(key)
-Checks if a key is contained in the header instance.
-
-    hdr.hasDataUnit()
-Checks if the header has an associated data unit.
-
-
-## Examples
-
-```html
-<script src="fits.js" type="text/javascript" charset="utf-8"></script>
-    
-<script type="text/javascript">
-  var FITS = astro.FITS;
-      
-  // Define a callback function for when the FITS file is received
-  var callback = function() {
-        
-    // Get the first header-dataunit containing a dataunit
-    var hdu = this.getHDU();
-        
-    // Get the first header
-    var header = this.getHeader();
-        
-    // or we can do
-    var header = hdu.header;
-        
-    // Read a card from the header
-    var bitpix = header.get('BITPIX');
-        
-    // Get the dataunit object
-    var dataunit = hdu.data;
-        
-    // or we can do
-    var dataunit = this.getDataUnit();
-        
-    // Do some wicked client side processing ...
+for (const hdu of fits.hdus) {
+  console.log(hdu.index, hdu.kind, hdu.header.get("EXTNAME"));
 }
-      
-  // Set path to FITS file
-  var url = "/some/FITS/file/on/your/server.fits";
-      
-  // Initialize a new FITS File object
-  var fits = new FITS(url, callback);
-      
-  // Alternatively, the FITS object may be initialized using the HTML File API.
-  var fits = new FITS.File(fileObj, callback);
-      
-</script>
+
+const imageHdu = fits.hdus.find((hdu) => hdu.kind === "image");
+const pixels = await imageHdu.data.readImage({ frame: 0 });
+
+const tableHdu = fits.hdus.find((hdu) => hdu.kind === "binary-table");
+const rows = await tableHdu.data.readRows({ start: 0, count: 100 });
 ```
 
-## TODOs
+Accepted inputs:
 
-  * Create examples
-  * Remove repeated code that currently implements methods spawning Web Workers
-  * Open support for NodeJS
-  * Literate CoffeeScript?
+```js
+await FitsFile.fromArrayBuffer(buffer);
+await FitsFile.fromBlob(blob);
+await FitsFile.fromFile(file);
+await FitsFile.fromUrl(url); // subject to normal fetch/CORS rules
+```
 
+`parseFits(input)` is equivalent to the appropriate in-memory or `Blob`/`File` factory.
 
-## Decompression and Dithering Algorithm
+## Data Model
 
-### Definitions
+`FitsFile` has immutable `hdus`. Each `FitsHdu` exposes:
 
-  * **ZDITHER0** = value of the ZDITHER0 keyword
-  * **Ntile** = tile number = row number in the compressed binary table in which that tile is stored ( = 1 for the first tile).
-  * **N_RANDOM** = number of random numbers in the sequence = 10000
-  * **Rand[N_RANDOM]** = 10000 element array of Real*4 random numbers with values evenly distributed in the range [0.0 - 1.0]
-  * **R_i** = index to next Rand array value to use (range = 0 - 9999)
-  * **npix** = number of image pixels in the tile
-  * **Itile[npix]** = integer*4 array of scaled values of the pixels in the tile. This array is generated by using the Rice algorithm to uncompress the tile bytes.
-  * **Ftile[npix]** = Real*4 array of values of the pixels in the tile. This array is generated by inverse scaling the Itile array, using the subtractive dithering method.
-  * **NULL_VALUE** = special integer value used to flag null values in the Itile array = -2147483647.  These pixels get translated into NaN values in the Ftile array.
-  * **ZERO_VALUE** = special integer value used to flag pixels that had a value of 0.0 in the original Real*4 image = -2147483646. These pixels are not dithered and get set to exactly 0.0 in the Ftile array.
-  * **scale** = scale factor that was used when linearly scaling this tile
-  * **zero**  = zero point that was used when linearly scaling this tile
-
-### Algorithm
-
-```javascript
-iseed0 = Ntile + ZDITHER0 - 1
-iseed1 = (iseed0 - 1) % N_RANDOM
-/* set r_i to a random value between 0 - 499 */
-    
-r_i = (int) (Rand[iseed1] * 500.)
-
-/* now unscale all the pixel values in the tile */
-for (ii = 0; ii < npix; ii++) {
-    if (Itile[ii] == NULL_VALUE) {
-       /* special case; this is a null value */
-       Ftile[ii] = NaN
-    } else if (Itile[ii] == ZERO_VALUE) {
-       /* special case; this pixel = 0.0 */
-       Ftile[ii] = 0.0
-    } else {
-       /* unscale value using subtractive dithering */
-       Ftile[ii] = (float) (((double) Itile[ii] - Rand[r_i] + 0.5) * scale + zero)
-    }
-
-    /* increment the index to next random value */
-    r_i++
-    if (r_i == N_RANDOM) {
-        iseed1++
-        if (iseed1 == N_RANDOM) iseed1 = 0
-        r_i = (int) (Rand[iseed1] * 500.);
-    }
+```js
+{
+  index,
+  kind,        // primary, image, binary-table, ascii-table, compressed-image, unknown
+  isPrimary,
+  header,      // FitsHeader
+  data,        // type-specific lazy data reader
+  dataOffset,
+  dataLength
 }
 ```
 
-## References
+Headers preserve ordered raw cards in `header.cards`. Query the latest matching value with `header.get(key)`, inspect all duplicate cards with `header.getAll(key)`, and test presence with `header.has(key)`.
 
-Pence, W. D. Binary Table Extension To FITS.
+## Images
 
-Pence, W. D., L. Chiappetti, C. G. Page, R. a. Shaw, and E. Stobie. 2010. Definition of the Flexible Image Transport System ( FITS ), version 3.0. Astronomy & Astrophysics 524 (November 22): A42. doi:10.1051/0004-6361/201015362. http://www.aanda.org/10.1051/0004-6361/201015362.
+`ImageData.readImage()` reads a frame lazily and decodes FITS's required big-endian representation using `DataView`.
 
-Ponz, J.D., Thompson, R.W., Muñoz, J.R. The FITS Image Extension.
+```js
+const image = hdu.data;
+const pixels = await image.readImage({
+  frame: 0,
+  applyScaling: true,
+  integerMode: "bigint"
+});
 
-White, Richard L, Perry Greenfield, William Pence, Nasa Gsfc, Doug Tody, and Rob Seaman. 2011. Tiled Image Convention for Storing Compressed Images in FITS Binary Tables: 1-17.
+console.log(image.dimensions, image.width, image.height, image.frameCount);
+```
 
+Supported standard `BITPIX` values:
 
-## Changes for fitsjs 0.6.0
+| `BITPIX` | Returned type without scaling |
+| --- | --- |
+| `8` | `Uint8Array` |
+| `16` | `Int16Array` |
+| `32` | `Int32Array` |
+| `64` | `BigInt64Array` |
+| `-32` | `Float32Array` |
+| `-64` | `Float64Array` |
 
-Many changes have been made to the library to support large FITS files.  Prior, the library attempted to copy an entire file into memory before parsing for information.  Now it handles files more intelligently by only copying relevant portions into memory.
+`BSCALE`, `BZERO`, and `BLANK` are applied by default. Non-identity integer scaling returns `Float64Array`; canonical unsigned integer `BZERO` conventions use the corresponding unsigned typed array, including `BigUint64Array`. Pass `integerMode: "number"` only when intentionally accepting lossy conversion of signed 64-bit values.
 
-During the rewrite, API changes have been made.  There is no longer a File object.  Instances of FITS files are now initialized:
+For cubes, `image.frames()` is an async iterator over decoded frames.
 
-    var f = new astro.FITS(path/to/remote/file, callback);
+## Tables
 
-or using a native HTML5 File instance pointing to a local file.
+Binary tables support `L`, `X`, `B`, `I`, `J`, `K`, `A`, `E`, `D`, `C`, `M`, plus `P` and `Q` variable-length heap descriptors. `K` values stay `BigInt`; `D` values are decoded as JavaScript `number` from FITS float64 bytes. `TSCALn`, `TZEROn`, `TNULLn`, `TUNITn`, and `TDIMn` are retained or applied where relevant.
 
-    var f = new astro.FITS(file-instance, callback);
+```js
+const table = hdu.data;
+const firstRow = await table.readRow(0);
+const rows = await table.readRows({ start: 0, count: 50, columns: ["RA", "DEC"] });
+const flux = await table.readColumn("FLUX");
+```
+
+ASCII tables support `A`, `I`, `F`, `E`, and `D` formats, including safe `BigInt` promotion for integer fields outside JavaScript's safe-number range.
+
+## Current Limits
+
+- Tiled compressed images are identified as `compressed-image`, but reading them raises `FitsUnsupportedError` until a tested codec module is added.
+- Gzip-wrapped FITS files are not decoded; provide the unwrapped FITS bytes instead.
+- Random-groups images are explicitly rejected.
+- `FitsFile.fromUrl()` currently fetches the full resource; `Blob` and `File` inputs remain range-read and lazy.
+- The inspector previews the first 50 table rows and renders a grayscale first image frame by default.
+
+## Development
+
+```sh
+npm test
+npm run demo
+```
+
+The test suite builds FITS buffers in JavaScript and verifies HDU alignment, multi-HDU traversal, float64 image/table values, exact 64-bit integers, scaling, heap arrays, and ASCII tables.
+
+## Migration From 0.x
+
+The global `astro.FITS` callback API, CoffeeScript sources, Cake build, generated `lib/fits.js`, and Jasmine runner were removed.
+
+```js
+// Before
+new astro.FITS(file, (fits) => {
+  const data = fits.getDataUnit();
+});
+
+// Now
+const fits = await FitsFile.fromFile(file);
+const data = fits.getDataUnit();
+```
+
+The new API is asynchronous where it reads source bytes and returns native typed arrays and `BigInt` values rather than manual endian-swapped host views.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

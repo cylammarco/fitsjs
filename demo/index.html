@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f8f5">
+    <title>FITS.js Inspector</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">Astronomy data browser</p>
+          <h1>FITS.js Inspector</h1>
+        </div>
+        <output id="file-status" class="file-status" aria-live="polite">No file loaded</output>
+      </header>
+
+      <label id="drop-zone" class="drop-zone" for="file-input">
+        <span class="drop-mark" aria-hidden="true">FITS</span>
+        <span id="drop-label">Choose or drop a FITS file</span>
+        <input id="file-input" type="file" accept=".fit,.fits,.fts,application/fits">
+      </label>
+
+      <section id="workspace" class="workspace" hidden>
+        <nav class="hdu-rail" aria-label="Header data units">
+          <div class="rail-heading">
+            <p class="eyebrow">File structure</p>
+            <strong id="hdu-count">0 HDUs</strong>
+          </div>
+          <div id="hdu-list" class="hdu-list" role="tablist" aria-orientation="vertical"></div>
+        </nav>
+
+        <section class="detail-pane" aria-labelledby="detail-title">
+          <div class="detail-heading">
+            <div>
+              <p id="detail-kind" class="eyebrow">HDU</p>
+              <h2 id="detail-title">Select an HDU</h2>
+            </div>
+            <output id="detail-size" class="detail-size"></output>
+          </div>
+
+          <div id="viewer-status" class="viewer-status" aria-live="polite"></div>
+          <div id="frame-controls" class="frame-controls" hidden>
+            <label for="frame-input">Frame</label>
+            <input id="frame-input" type="number" min="0" step="1" value="0">
+            <output id="frame-count"></output>
+          </div>
+
+          <div id="image-view" class="image-view" hidden>
+            <canvas id="image-canvas" aria-label="Image data preview"></canvas>
+            <div id="image-meta" class="image-meta"></div>
+          </div>
+
+          <div id="table-view" class="table-view" hidden>
+            <div class="table-scroll">
+              <table>
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <details class="header-panel">
+            <summary>Header cards</summary>
+            <pre id="header-cards"></pre>
+          </details>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

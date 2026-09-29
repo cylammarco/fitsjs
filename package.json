@@ -1,37 +1,44 @@
 {
-  "name": "fits",
-  "version": "0.6.6",
-  "author": "Amit Kapadia <amit@zooniverse.org>",
-  "description": "Library for reading the FITS astronomical file format",
+  "name": "fitsjs",
+  "version": "1.0.0",
+  "description": "Modern, browser-first JavaScript reader for FITS astronomy data",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "browser": "./src/index.js",
+  "exports": {
+    ".": {
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "demo",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:watch": "node --test --watch test/*.test.js",
+    "check": "npm run test",
+    "demo": "node demo/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/astrojs/fitsjs.git"
+    "url": "git+https://github.com/cylammarco/fitsjs.git"
   },
   "keywords": [
     "astronomy",
     "astrophysics",
     "fits",
-    "data",
-    "science"
-  ],
-  "license": "MIT",
-  "devDependencies": {
-    "astrojs": "*",
-    "coffee-script": "1.6.3"
-  },
-  "_dependencyOrder": [
-    "fits",
-    "dataunit",
-    "header.verify",
-    "header",
-    "image.utils",
     "image",
-    "tabular",
-    "table",
-    "binarytable",
-    "decompress",
-    "compressed-image",
-    "compressed-image-async",
-    "hdu"
+    "binary-table",
+    "browser"
   ]
 }
